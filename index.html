@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ChurchVerse — The moment the pastor speaks it. On screen.</title>
+  <meta name="description" content="Free, offline-first AI desktop app for churches that listens to sermons, detects spoken Bible verses, and displays them instantly on FreeShow, OBS, and Church TVs." />
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #09090b;
+      --s1: #111115;
+      --s2: #18181c;
+      --line: #27272a;
+      --fg: #fafafa;
+      --fg2: #a1a1aa;
+      --fg3: #71717a;
+      --indigo: #6366f1;
+      --indigo-soft: rgba(99, 102, 241, 0.14);
+      --gold: #d6b98c;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg); color: var(--fg);
+      font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      line-height: 1.55;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+
+    /* Ambient background glow */
+    .ambient {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(ellipse 65% 45% at 50% -8%, rgba(99, 102, 241, 0.18), transparent 70%),
+        radial-gradient(ellipse 45% 35% at 88% 28%, rgba(245, 158, 11, 0.08), transparent 70%),
+        radial-gradient(ellipse 45% 35% at 10% 78%, rgba(16, 185, 129, 0.06), transparent 70%);
+    }
+    main, header, footer { position: relative; z-index: 1; }
+
+    /* Animated Cross Equalizer Logo */
+    .cv-logo { width: 32px; height: 32px; flex-shrink: 0; }
+    .cv-logo.lg { width: 64px; height: 64px; }
+    .cv-logo .eq { transform-box: fill-box; transform-origin: center; animation: eqPulse 1.7s ease-in-out infinite; }
+    .cv-logo .b1 { animation-delay: 0.0s; }
+    .cv-logo .b2 { animation-delay: 0.18s; }
+    .cv-logo .b3 { animation-delay: 0.36s; }
+    .cv-logo .bc { animation-duration: 2.6s; animation-delay: 0.1s; }
+    .cv-logo .b5 { animation-delay: 0.36s; }
+    .cv-logo .b6 { animation-delay: 0.18s; }
+    .cv-logo .b7 { animation-delay: 0.0s; }
+    @keyframes eqPulse {
+      0%, 100% { transform: scaleY(1); }
+      50% { transform: scaleY(0.62); }
+    }
+
+    /* Sticky Navbar */
+    header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(9, 9, 11, 0.72); backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(39, 39, 42, 0.8);
+    }
+    .nav {
+      height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -0.02em; }
+    .nav-links { display: flex; align-items: center; gap: 26px; font-size: 13.5px; color: var(--fg2); }
+    .nav-links a:hover { color: var(--fg); transition: color .15s; }
+    @media (max-width: 820px) { .nav-links { display: none; } }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 18px; border-radius: 10px; font-size: 14px; font-weight: 600;
+      cursor: pointer; border: 1px solid transparent; transition: transform .15s, background .15s, box-shadow .15s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff;
+      box-shadow: 0 8px 28px -8px rgba(99, 102, 241, 0.75);
+    }
+    .btn-primary:hover { box-shadow: 0 12px 34px -8px rgba(99, 102, 241, 0.95); }
+    .btn-gold {
+      background: linear-gradient(135deg, #fbbf24, #d97706); color: #09090b;
+      box-shadow: 0 8px 28px -8px rgba(245, 158, 11, 0.6);
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.04); border-color: var(--line); color: var(--fg);
+    }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.09); border-color: #3f3f46; }
+    .btn-lg { padding: 14px 24px; font-size: 15px; border-radius: 12px; }
+
+    /* Hero */
+    .hero { padding: 84px 0 68px; text-align: center; position: relative; overflow: hidden; }
+    .hero > .container { position: relative; z-index: 2; }
+    .hero-bg-logo {
+      position: absolute; top: -40px; left: 50%; transform: translateX(-50%);
+      width: min(680px, 95vw); height: min(680px, 95vw);
+      pointer-events: none; z-index: 0; opacity: 0.22;
+      filter: drop-shadow(0 0 60px rgba(245, 158, 11, 0.28)) drop-shadow(0 0 90px rgba(99, 102, 241, 0.24));
+      animation: bgFloat 8s ease-in-out infinite;
+    }
+    .hero-bg-logo .bg-bar {
+      transform-box: fill-box; transform-origin: center;
+      animation: bgWave 2.4s ease-in-out infinite;
+    }
+    .hero-bg-logo .bb1 { animation-delay: 0.00s; animation-duration: 2.1s; }
+    .hero-bg-logo .bb2 { animation-delay: 0.25s; animation-duration: 2.4s; }
+    .hero-bg-logo .bb3 { animation-delay: 0.45s; animation-duration: 1.9s; }
+    .hero-bg-logo .bbc { animation-delay: 0.10s; animation-duration: 3.4s; }
+    .hero-bg-logo .bb5 { animation-delay: 0.45s; animation-duration: 2.0s; }
+    .hero-bg-logo .bb6 { animation-delay: 0.25s; animation-duration: 2.5s; }
+    .hero-bg-logo .bb7 { animation-delay: 0.00s; animation-duration: 2.2s; }
+    @keyframes bgWave {
+      0%, 100% { transform: scaleY(1); opacity: var(--op, 0.85); }
+      50% { transform: scaleY(0.42); opacity: calc(var(--op, 0.85) * 0.65); }
+    }
+    @keyframes bgFloat {
+      0%, 100% { transform: translateX(-50%) translateY(0px) scale(1); }
+      50% { transform: translateX(-50%) translateY(-10px) scale(1.03); }
+    }
+    .hero-bg-ring {
+      position: absolute; top: 30px; left: 50%; transform: translateX(-50%);
+      width: min(560px, 85vw); height: min(560px, 85vw);
+      border-radius: 50%; pointer-events: none; z-index: 0;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.14) 0%, rgba(99, 102, 241, 0.08) 42%, transparent 70%);
+      animation: ringPulse 4.6s ease-in-out infinite;
+    }
+    @keyframes ringPulse {
+      0%, 100% { transform: translateX(-50%) scale(0.95); opacity: 0.7; }
+      50% { transform: translateX(-50%) scale(1.08); opacity: 1; }
+    }
+    .pill-top {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.35);
+      color: #c7d2fe; margin-bottom: 24px;
+    }
+    .pill-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+    h1 {
+      font-size: clamp(38px, 6vw, 68px); font-weight: 800; line-height: 1.05;
+      letter-spacing: -0.035em; max-width: 900px; margin: 0 auto 20px;
+      background: linear-gradient(180deg, #ffffff 35%, #a1a1aa 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero p.lead {
+      font-size: clamp(16px, 2vw, 19px); color: var(--fg2); max-width: 660px; margin: 0 auto 32px;
+    }
+    .hero-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; }
+    .hero-meta { font-size: 12.5px; color: var(--fg3); }
+
+    /* Live Demo Simulator */
+    .demo-shell {
+      max-width: 920px; margin: 52px auto 0; text-align: left;
+      background: var(--s1); border: 1px solid var(--line); border-radius: 20px;
+      overflow: hidden; box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255,255,255,0.03) inset;
+    }
+    .demo-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 18px; border-bottom: 1px solid var(--line); background: #0d0d11;
+      font-size: 12px; color: var(--fg3);
+    }
+    .demo-dots { display: flex; gap: 6px; }
+    .demo-dots span { width: 10px; height: 10px; border-radius: 50%; background: #27272a; }
+    .demo-sync { display: inline-flex; align-items: center; gap: 7px; color: #34d399; font-weight: 600; }
+    .demo-body { padding: 28px; display: grid; grid-template-columns: 1fr 1.15fr; gap: 24px; align-items: center; }
+    @media (max-width: 760px) { .demo-body { grid-template-columns: 1fr; } }
+    .transcript-box {
+      background: var(--s2); border: 1px solid var(--line); border-left: 3px solid var(--indigo);
+      border-radius: 12px; padding: 18px; min-height: 150px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .t-label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #a5b4fc; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+    .t-wave { display: flex; gap: 2px; align-items: center; height: 14px; }
+    .t-wave i { width: 3px; height: 100%; border-radius: 2px; background: var(--indigo); animation: waveDance 1s ease-in-out infinite; }
+    .t-wave i:nth-child(2) { animation-delay: .15s; }
+    .t-wave i:nth-child(3) { animation-delay: .3s; }
+    .t-wave i:nth-child(4) { animation-delay: .45s; }
+    @keyframes waveDance { 0%,100% { height: 4px; } 50% { height: 14px; } }
+    .t-text { font-size: 15.5px; color: var(--fg); line-height: 1.5; }
+    .t-status { margin-top: 14px; font-size: 12px; color: var(--fg3); }
+
+    .screen-preview {
+      aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; position: relative;
+      background: linear-gradient(160deg, rgba(9,9,11,0.3), rgba(9,9,11,0.92)), url("assets/stage.png") center/cover;
+      border: 1px solid #303038; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px;
+    }
+    .on-air {
+      position: absolute; top: 12px; left: 12px; display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em;
+      background: rgba(239, 68, 68, 0.92); color: #fff;
+    }
+    .lower-third {
+      background: rgba(10, 14, 24, 0.88); backdrop-filter: blur(8px);
+      border-left: 4px solid var(--gold); border-radius: 10px; padding: 12px 16px;
+      transition: opacity .35s, transform .35s;
+    }
+    .lower-third.swap { opacity: 0; transform: translateY(8px); }
+    .lt-verse { font-size: 13.5px; color: #f8fafc; line-height: 1.4; }
+    .lt-ref { font-size: 11.5px; font-weight: 700; color: var(--gold); margin-top: 6px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .demo-pills { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 28px 22px; }
+    .demo-pills button {
+      background: var(--s2); border: 1px solid var(--line); color: var(--fg2);
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; transition: .15s;
+    }
+    .demo-pills button.active { background: var(--indigo-soft); border-color: var(--indigo); color: #c7d2fe; }
+
+    /* Sections */
+    section { padding: 84px 0; }
+    .sec-head { text-align: center; max-width: 680px; margin: 0 auto 48px; }
+    .eyebrow {
+      font-size: 11.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 12px;
+    }
+    h2 { font-size: clamp(28px, 4vw, 42px); font-weight: 800; letter-spacing: -0.025em; margin-bottom: 14px; }
+    .sec-head p { color: var(--fg2); font-size: 16px; }
+
+    /* Console Showcase Tabs */
+    .tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 28px; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--s1); border: 1px solid var(--line); color: var(--fg2);
+      padding: 10px 20px; border-radius: 999px; font-size: 14px; font-weight: 600; cursor: pointer; transition: .18s;
+    }
+    .tab-btn.active { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+    .console-card {
+      background: var(--s1); border: 1px solid var(--line); border-radius: 20px; padding: 24px;
+      display: grid; grid-template-columns: 1.25fr 1fr; gap: 28px; align-items: center;
+    }
+    @media (max-width: 820px) { .console-card { grid-template-columns: 1fr; } }
+    .console-visual {
+      aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden; border: 1px solid var(--line);
+      position: relative; background: #07070a;
+    }
+    .console-visual img { width: 100%; height: 100%; object-fit: cover; }
+    .console-mock {
+      height: 100%; padding: 18px; display: grid; grid-template-columns: 36% 1fr; gap: 12px;
+      background: linear-gradient(135deg, #09090b, #12121a);
+    }
+    .cm-col { display: flex; flex-direction: column; gap: 8px; }
+    .cm-line { height: 14px; border-radius: 5px; background: #1f1f27; }
+    .cm-row { height: 28px; border-radius: 7px; background: #17171f; border-left: 3px solid transparent; }
+    .cm-row.act { background: rgba(99, 102, 241, 0.22); border-left-color: #6366f1; }
+    .cm-screen {
+      flex: 1; border-radius: 12px; background: #040406; border: 1px solid #27272a;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+      padding: 20px; font-size: 16px;
+    }
+    .console-info h3 { font-size: 26px; font-weight: 700; margin-bottom: 8px; }
+    .console-info p { color: var(--fg2); font-size: 15px; margin-bottom: 18px; }
+    .console-info ul { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: #d4d4d8; }
+    .console-info li::before { content: "✦"; color: var(--gold); margin-right: 10px; }
+
+    /* Bento Features */
+    .bento { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    @media (max-width: 900px) { .bento { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .bento { grid-template-columns: 1fr; } }
+    .feat {
+      background: var(--s1); border: 1px solid var(--line); border-radius: 16px; padding: 24px;
+      transition: transform .2s, border-color .2s;
+    }
+    .feat:hover { transform: translateY(-3px); border-color: #3f3f46; }
+    .feat-icon {
+      width: 40px; height: 40px; border-radius: 10px; background: var(--s2); border: 1px solid var(--line);
+      display: grid; place-items: center; font-size: 18px; margin-bottom: 16px;
+    }
+    .feat h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; }
+    .feat p { font-size: 14px; color: var(--fg2); }
+
+    /* Steps */
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    @media (max-width: 800px) { .steps { grid-template-columns: 1fr; } }
+    .step {
+      background: var(--s1); border: 1px solid var(--line); border-radius: 16px; padding: 26px;
+    }
+    .step-num {
+      display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 999px;
+      background: var(--indigo-soft); color: #a5b4fc; font-weight: 800; font-size: 14px; margin-bottom: 14px;
+    }
+    .step h3 { font-size: 18px; margin-bottom: 8px; }
+    .step p { color: var(--fg2); font-size: 14px; }
+
+    /* Building Fund Mission */
+    .mission {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.11), rgba(17, 17, 21, 0.96) 55%);
+      border: 1px solid rgba(214, 185, 140, 0.35);
+      border-radius: 24px; padding: 48px 40px; text-align: center;
+    }
+    .mission h2 { color: #fef3c7; }
+    .mission p { max-width: 680px; margin: 0 auto 26px; color: #e4e4e7; font-size: 16px; }
+    .progress-wrap { max-width: 520px; margin: 0 auto 26px; text-align: left; }
+    .progress-track { height: 10px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
+    .progress-fill { width: 22%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f59e0b, #fde68a); }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 12.5px; color: #d6b98c; margin-top: 8px; font-weight: 600; }
+
+    /* FAQ */
+    .faq { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    details {
+      background: var(--s1); border: 1px solid var(--line); border-radius: 14px; padding: 18px 22px;
+    }
+    summary { font-weight: 600; font-size: 15.5px; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    summary::after { content: "+"; color: var(--fg3); font-size: 20px; }
+    details[open] summary::after { content: "−"; color: var(--gold); }
+    details p { color: var(--fg2); font-size: 14.5px; margin-top: 12px; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--line); padding: 36px 0; color: var(--fg3); font-size: 13.5px;
+    }
+    .foot-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+    .foot-links { display: flex; gap: 22px; }
+    .foot-links a:hover { color: var(--fg); }
+
+    /* Scroll reveal */
+    .reveal { opacity: 0; transform: translateY(20px); transition: opacity .65s ease, transform .65s ease; }
+    .reveal.in { opacity: 1; transform: none; }
+  </style>
+</head>
+<body>
+  <div class="ambient"></div>
+
+  <header>
+    <div class="container nav">
+      <a href="#" class="brand">
+        <svg class="cv-logo" viewBox="0 0 512 512" aria-hidden="true">
+          <defs>
+            <linearGradient id="bgN" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#111A33"/><stop offset="100%" stop-color="#070B16"/></linearGradient>
+            <linearGradient id="goldN" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FDE68A"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient>
+          </defs>
+          <rect width="512" height="512" rx="112" fill="url(#bgN)"/>
+          <rect x="10" y="10" width="492" height="492" rx="104" fill="none" stroke="#1E2D4A" stroke-width="5"/>
+          <rect class="eq b1" x="108" y="182" width="28" height="60" rx="14" fill="#FFFFFF" opacity="0.55"/>
+          <rect class="eq b2" x="154" y="166" width="28" height="92" rx="14" fill="#FFFFFF" opacity="0.88"/>
+          <rect class="eq b3" x="200" y="156" width="28" height="112" rx="14" fill="#FFFFFF"/>
+          <rect class="eq bc" x="242" y="88" width="28" height="336" rx="14" fill="url(#goldN)"/>
+          <rect class="eq b5" x="284" y="156" width="28" height="112" rx="14" fill="#FFFFFF"/>
+          <rect class="eq b6" x="330" y="166" width="28" height="92" rx="14" fill="#FFFFFF" opacity="0.88"/>
+          <rect class="eq b7" x="376" y="182" width="28" height="60" rx="14" fill="#FFFFFF" opacity="0.55"/>
+        </svg>
+        <span>ChurchVerse</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#consoles">Consoles</a>
+        <a href="#features">Features</a>
+        <a href="#how">How It Works</a>
+        <a href="#mission">Building Fund</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a class="btn btn-primary" href="https://github.com/ashnok9-sudo/ChurchVerse-site/releases/latest/download/ChurchVerse-Setup.exe">Download Free</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-bg-ring" aria-hidden="true"></div>
+      <svg class="hero-bg-logo" viewBox="0 0 512 512" aria-hidden="true">
+        <defs>
+          <linearGradient id="bgGold" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FDE68A"/>
+            <stop offset="50%" stop-color="#F59E0B"/>
+            <stop offset="100%" stop-color="#6366F1"/>
+          </linearGradient>
+          <linearGradient id="bgBar" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#E0E7FF"/>
+            <stop offset="100%" stop-color="#6366F1"/>
+          </linearGradient>
+        </defs>
+        <rect class="bg-bar bb1" style="--op:0.45" x="88"  y="168" width="28" height="110" rx="14" fill="url(#bgBar)"/>
+        <rect class="bg-bar bb2" style="--op:0.70" x="140" y="138" width="28" height="170" rx="14" fill="url(#bgBar)"/>
+        <rect class="bg-bar bb3" style="--op:0.90" x="192" y="118" width="28" height="210" rx="14" fill="url(#bgBar)"/>
+        <rect class="bg-bar bbc" style="--op:1.00" x="242" y="54"  width="28" height="404" rx="14" fill="url(#bgGold)"/>
+        <rect class="bg-bar bb5" style="--op:0.90" x="292" y="118" width="28" height="210" rx="14" fill="url(#bgBar)"/>
+        <rect class="bg-bar bb6" style="--op:0.70" x="344" y="138" width="28" height="170" rx="14" fill="url(#bgBar)"/>
+        <rect class="bg-bar bb7" style="--op:0.45" x="396" y="168" width="28" height="110" rx="14" fill="url(#bgBar)"/>
+      </svg>
+      <div class="container">
+        <div class="pill-top"><span class="pill-dot"></span>Free · Offline-First · Built for FreeShow &amp; OBS</div>
+        <h1>The moment the pastor speaks it. On screen.</h1>
+        <p class="lead">
+          ChurchVerse listens to your sermon locally on CPU, catches spoken Bible verses and quotes in real time, and sends them straight to FreeShow, your Church TV, and OBS — without changing your existing lower-third theme.
+        </p>
+        <div class="hero-cta">
+          <a class="btn btn-primary btn-lg" href="https://github.com/ashnok9-sudo/ChurchVerse-site/releases/latest/download/ChurchVerse-Setup.exe">Download for Windows (Free)</a>
+          <a class="btn btn-ghost btn-lg" href="#demo">See Live Simulation</a>
+        </div>
+        <div class="hero-meta">No Python needed · No monthly fees · KJV, BBE &amp; ASV included offline</div>
+
+        <!-- Live Simulated Demo -->
+        <div class="demo-shell reveal" id="demo">
+          <div class="demo-bar">
+            <div class="demo-dots"><span></span><span></span><span></span></div>
+            <div class="demo-sync"><span class="pill-dot"></span>Synced to FreeShow &amp; OBS</div>
+            <span>0.4s · Offline / Online Hybrid</span>
+          </div>
+          <div class="demo-body">
+            <div class="transcript-box">
+              <div>
+                <div class="t-label">
+                  <div class="t-wave"><i></i><i></i><i></i><i></i></div>
+                  Live Transcript
+                </div>
+                <div class="t-text" id="demoHeard">“Please turn with me to John chapter 3 verse 16.”</div>
+              </div>
+              <div class="t-status" id="demoStatus">Detected reference → Sent to FreeShow &amp; OBS</div>
+            </div>
+            <div class="screen-preview">
+              <div class="on-air"><span style="width:6px;height:6px;border-radius:50%;background:#fff"></span>ON AIR</div>
+              <div class="lower-third" id="demoLT">
+                <div class="lt-verse" id="demoVerse">For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.</div>
+                <div class="lt-ref" id="demoRef">John 3:16 · KJV</div>
+              </div>
+            </div>
+          </div>
+          <div class="demo-pills" id="demoPills"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 Consoles Showcase -->
+    <section id="consoles" class="reveal">
+      <div class="container">
+        <div class="sec-head">
+          <div class="eyebrow">3 Built-In Studio Layouts</div>
+          <h2>Pick the console your team loves. Switch anytime.</h2>
+          <p>When ChurchVerse opens, choose from three distinct broadcast layouts crafted for dim church sound booths.</p>
+        </div>
+        <div class="tabs">
+          <button class="tab-btn active" data-c="live">Live Console</button>
+          <button class="tab-btn" data-c="switcher">Switcher Console</button>
+          <button class="tab-btn" data-c="focus">Focus Console</button>
+        </div>
+        <div class="console-card" id="consoleCard"></div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="reveal">
+      <div class="container">
+        <div class="sec-head">
+          <div class="eyebrow">Built for Real Church Sundays</div>
+          <h2>Everything a volunteer needs. Zero stress when the pastor moves fast.</h2>
+        </div>
+        <div class="bento">
+          <div class="feat">
+            <div class="feat-icon">⚡</div>
+            <h3>100% Offline AI</h3>
+            <p>Runs Whisper (<code>tiny.en</code> / <code>base.en</code>) locally on CPU so you stay running even if church Wi-Fi drops, with zero API fees.</p>
+          </div>
+          <div class="feat">
+            <div class="feat-icon">🚀</div>
+            <h3>Optional Online (Faster)</h3>
+            <p>Switch to Deepgram Nova-2 streaming anytime for ~300ms word-by-word speed, with automatic offline fallback if internet drops.</p>
+          </div>
+          <div class="feat">
+            <div class="feat-icon">📺</div>
+            <h3>Keep Your FreeShow Theme</h3>
+            <p>Auto-finds FreeShow over Wi-Fi (no IP typing!) and triggers your exact existing lower-third theme on both Church TV and OBS.</p>
+          </div>
+          <div class="feat">
+            <div class="feat-icon">📋</div>
+            <h3>Sermon Plan (WhatsApp Paste)</h3>
+            <p>Paste the pastor's full WhatsApp message before service to boost expected chapters — while never blocking unscheduled verses.</p>
+          </div>
+          <div class="feat">
+            <div class="feat-icon">📖</div>
+            <h3>Story Follow &amp; Voice Commands</h3>
+            <p>Follows the pastor through passages and listens for natural cues like <em>“next verse”</em>, <em>“previous verse”</em>, or <em>“take it down”</em>.</p>
+          </div>
+          <div class="feat">
+            <div class="feat-icon">🔒</div>
+            <h3>Safe HOLD Mode &amp; VU Meter</h3>
+            <p>Turn HOLD on to approve suggestions with one click, and verify live sound instantly with the built-in audio level meter.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <section id="how" class="reveal">
+      <div class="container">
+        <div class="sec-head">
+          <div class="eyebrow">3-Step Setup</div>
+          <h2>Ready before Sunday soundcheck.</h2>
+        </div>
+        <div class="steps">
+          <div class="step">
+            <div class="step-num">1</div>
+            <h3>Download &amp; Install</h3>
+            <p>Grab the Windows installer or portable folder from GitHub. Everything — Bibles, models, and UI — is already bundled inside.</p>
+          </div>
+          <div class="step">
+            <div class="step-num">2</div>
+            <h3>Pick Mic &amp; Connect FreeShow</h3>
+            <p>Select your soundboard/Sessionwire/VB-Cable feed, watch the live green meter move, and let ChurchVerse auto-find FreeShow on your Wi-Fi.</p>
+          </div>
+          <div class="step">
+            <div class="step-num">3</div>
+            <h3>Click Activate AI</h3>
+            <p>Choose your console layout (Live, Switcher, or Focus) and preach freely while ChurchVerse keeps the screen right on time.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Building Fund -->
+    <section id="mission" class="reveal">
+      <div class="container">
+        <div class="mission">
+          <div class="eyebrow">Our Mission</div>
+          <h2>Helping Build Our Church Home</h2>
+          <p>
+            ChurchVerse was created by a real church media team to eliminate delays during preaching — and to help raise funds for our own church building. The core offline app is <strong>free forever</strong>. If ChurchVerse blesses your ministry, consider supporting our building fund.
+          </p>
+          <div class="progress-wrap">
+            <div class="progress-track"><div class="progress-fill"></div></div>
+            <div class="progress-meta"><span>Building Fund · 2027 Launch Goal</span><span>Support Link Coming Soon</span></div>
+          </div>
+          <a class="btn btn-gold btn-lg" href="mailto:ashnok9@gmail.com?subject=Supporting%20ChurchVerse%20Building%20Fund">Support the Building Fund</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="reveal">
+      <div class="container">
+        <div class="sec-head">
+          <div class="eyebrow">Questions</div>
+          <h2>Frequently Asked Questions</h2>
+        </div>
+        <div class="faq">
+          <details open>
+            <summary>Does ChurchVerse work without internet?</summary>
+            <p>Yes! Both offline AI models (<code>tiny.en</code> &amp; <code>base.en</code>) and three public-domain Bibles (KJV, BBE, ASV) are bundled inside the app so it works completely offline on Sunday.</p>
+          </details>
+          <details>
+            <summary>Will it change our existing FreeShow or OBS lower-third theme?</summary>
+            <p>No. ChurchVerse sends only the book, chapter, and verse reference to FreeShow's API — so your church's exact existing design stays untouched.</p>
+          </details>
+          <details>
+            <summary>Do I need a powerful gaming PC or GPU?</summary>
+            <p>No. ChurchVerse runs on standard CPU-only Windows laptops and sets itself to below-normal CPU priority so Cubase and OBS stay smooth.</p>
+          </details>
+          <details>
+            <summary>How do I get support or report an issue?</summary>
+            <p>Email us directly at <a href="mailto:ashnok9@gmail.com" style="color:#a5b4fc;text-decoration:underline">ashnok9@gmail.com</a> or open an issue on GitHub — and include the output from the app's <strong>Copy Report</strong> button.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container foot-row">
+      <div style="display:flex;align-items:center;gap:10px">
+        <img src="assets/logo.svg" width="24" height="24" alt="ChurchVerse" />
+        <span>© 2026–2027 ChurchVerse · Free for every church</span>
+      </div>
+      <div class="foot-links">
+        <a href="https://github.com/ashnok9-sudo/ChurchVerse-site" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/ashnok9-sudo/ChurchVerse-site/releases/latest" target="_blank" rel="noopener">Downloads</a>
+        <a href="mailto:ashnok9@gmail.com">ashnok9@gmail.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Scroll reveal
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add("in"); });
+    }, { threshold: 0.12 });
+    document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+
+    // Live demo scenarios
+    const demos = [
+      {
+        pill: "Explicit Reference",
+        heard: "“Please turn with me to John chapter 3 verse 16.”",
+        status: "Reference matched → Sent to FreeShow & OBS (0.4s)",
+        ref: "John 3:16 · KJV",
+        verse: "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life."
+      },
+      {
+        pill: "Paraphrase / Quote",
+        heard: "“Trust in the Lord with all your heart and don't lean on your own understanding.”",
+        status: "Quote matched → High confidence (HOLD-safe)",
+        ref: "Proverbs 3:5 · KJV",
+        verse: "Trust in the LORD with all thine heart; and lean not unto thine own understanding."
+      },
+      {
+        pill: "Simple English (BBE)",
+        heard: "“Switch to simple English, please.”",
+        status: "Voice command → Primary switched to BBE",
+        ref: "Romans 8:28 · BBE",
+        verse: "And we are conscious that all things are working together for good to those who have love for God, and have been marked out by his purpose."
+      }
+    ];
+    let dIdx = 0;
+    const pillsEl = document.getElementById("demoPills");
+    demos.forEach((d, i) => {
+      const b = document.createElement("button");
+      b.textContent = d.pill;
+      if (i === 0) b.className = "active";
+      b.onclick = () => showDemo(i);
+      pillsEl.appendChild(b);
+    });
+    function showDemo(i) {
+      dIdx = i;
+      const d = demos[i];
+      const lt = document.getElementById("demoLT");
+      lt.classList.add("swap");
+      pillsEl.querySelectorAll("button").forEach((b, j) => b.classList.toggle("active", j === i));
+      setTimeout(() => {
+        document.getElementById("demoHeard").textContent = d.heard;
+        document.getElementById("demoStatus").textContent = d.status;
+        document.getElementById("demoVerse").textContent = d.verse;
+        document.getElementById("demoRef").textContent = d.ref;
+        lt.classList.remove("swap");
+      }, 220);
+    }
+    setInterval(() => showDemo((dIdx + 1) % demos.length), 5200);
+
+    // 3-Console showcase
+    const consoles = {
+      live: {
+        title: "Live Console",
+        desc: "Minimalist obsidian & electric indigo command center built for speed. Inspired by Linear and Raycast.",
+        bullets: ["2-column balanced queue & live monitor", "Segmented live VU meter & instant search", "Tabbed Suggestions & History feed"],
+        visual: `<div class="console-mock">
+          <div class="cm-col"><div class="cm-line"></div><div class="cm-row"></div><div class="cm-row act"></div><div class="cm-row"></div><div class="cm-row"></div></div>
+          <div class="cm-col"><div class="cm-screen"><div>For God so loved the world...</div><div style="color:#a5b4fc;font-size:12px;margin-top:8px;font-weight:700">JOHN 3:16 · KJV</div></div><div class="cm-line" style="height:28px"></div></div>
+        </div>`
+      },
+      switcher: {
+        title: "Switcher Console",
+        desc: "Broadcast-grade television switcher aesthetic in charcoal and champagne gold with dual 16:9 monitors.",
+        bullets: ["Side-by-side Preview (PVW) & Program (PGM) feeds", "Built-in service clock & TAKE transport", "Real stage preview background"],
+        visual: `<img src="assets/stage.png" alt="Switcher Console stage preview" />`
+      },
+      focus: {
+        title: "Focus Console",
+        desc: "Calm deep-slate sanctuary workspace with ice-blue accents and classic serif scripture preview.",
+        bullets: ["3-column layout with Sermon Plan checklist", "Chapter verse number tile grid", "Classic Newsreader serif scripture view"],
+        visual: `<img src="assets/sanctuary.png" alt="Focus Console sanctuary preview" />`
+      }
+    };
+    function showConsole(key) {
+      const c = consoles[key];
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.c === key));
+      document.getElementById("consoleCard").innerHTML = `
+        <div class="console-visual">${c.visual}</div>
+        <div class="console-info">
+          <h3>${c.title}</h3>
+          <p>${c.desc}</p>
+          <ul>${c.bullets.map(x => `<li>${x}</li>`).join("")}</ul>
+        </div>`;
+    }
+    document.querySelectorAll(".tab-btn").forEach(b => b.onclick = () => showConsole(b.dataset.c));
+    showConsole("live");
+  </script>
+</body>
+</html>

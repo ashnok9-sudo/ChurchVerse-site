@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ChurchVerse — 30s Animated Ad</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <style>
+    :root {
+      --bg: #07080d;
+      --indigo: #6366f1;
+      --gold: #f59e0b;
+      --gold-lt: #fde68a;
+      --emerald: #10b981;
+      --red: #ef4444;
+      --fg: #fafafa;
+      --fg2: #a1a1aa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh; background: #030407; color: var(--fg);
+      font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+
+    /* Stage container */
+    .stage-wrap {
+      position: relative;
+      width: min(96vw, 1080px);
+      aspect-ratio: 16 / 9;
+      border-radius: 20px;
+      overflow: hidden;
+      background: radial-gradient(ellipse 80% 70% at 50% 25%, #161830 0%, #07080d 72%);
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 30px 90px rgba(0,0,0,0.85);
+      transition: width .35s ease, aspect-ratio .35s ease;
+    }
+    body.vertical .stage-wrap {
+      width: min(92vw, 430px);
+      aspect-ratio: 9 / 16;
+    }
+    body.recording .stage-wrap {
+      width: 100vw !important; height: 100vh !important; aspect-ratio: auto !important;
+      border-radius: 0 !important; border: 0 !important;
+    }
+    body.recording .controls { display: none !important; }
+
+    /* Scenes */
+    .scene {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 6% 7%; text-align: center;
+      opacity: 0; pointer-events: none; transform: scale(0.96);
+      transition: opacity .45s ease, transform .45s ease;
+    }
+    .scene.active { opacity: 1; transform: scale(1); pointer-events: auto; }
+
+    /* Progress bar inside stage */
+    .prog-bar {
+      position: absolute; top: 0; left: 0; right: 0; height: 5px;
+      background: rgba(255,255,255,0.08); z-index: 20;
+    }
+    .prog-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #6366f1, #f59e0b, #10b981);
+      transition: width .12s linear;
+    }
+
+    /* Typography */
+    .kicker {
+      font-size: clamp(11px, 1.4vw, 15px); font-weight: 800; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--gold-lt); margin-bottom: 12px;
+      padding: 5px 14px; border-radius: 999px;
+      background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.35);
+    }
+    .headline {
+      font-size: clamp(24px, 3.8vw, 48px); font-weight: 800; line-height: 1.08;
+      letter-spacing: -0.025em; margin-bottom: 14px;
+    }
+    body.vertical .headline { font-size: clamp(22px, 5.5vw, 32px); }
+    .sub { font-size: clamp(13px, 1.6vw, 19px); color: var(--fg2); max-width: 680px; }
+
+    /* Speech bubble */
+    .bubble {
+      background: #ffffff; color: #09090b; font-weight: 800;
+      font-size: clamp(15px, 2vw, 24px); padding: 14px 22px; border-radius: 20px;
+      position: relative; box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+      margin-bottom: 18px;
+      animation: popIn .55s cubic-bezier(.16,1.2,.3,1) both;
+    }
+    .bubble::after {
+      content: ""; position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
+      border-left: 11px solid transparent; border-right: 11px solid transparent;
+      border-top: 12px solid #ffffff;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(18px) scale(0.8); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Scene 1: Pastor bounce */
+    .char { animation: bob 1.6s ease-in-out infinite; }
+    @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+    .wave-ring {
+      animation: ringOut 1.4s ease-out infinite;
+      transform-box: fill-box; transform-origin: center;
+    }
+    @keyframes ringOut {
+      0% { transform: scale(0.6); opacity: 0.9; }
+      100% { transform: scale(1.8); opacity: 0; }
+    }
+
+    /* Scene 2: Panic shake */
+    .panic { animation: shake 0.16s infinite alternate; }
+    @keyframes shake { from { transform: translateX(-2px) rotate(-1deg); } to { transform: translateX(2px) rotate(1deg); } }
+    .sweat { animation: drop 0.9s ease-in infinite; }
+    @keyframes drop { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(20px); opacity: 0; } }
+    .timer-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(239,68,68,0.18); border: 1px solid rgba(239,68,68,0.5);
+      color: #fca5a5; font-weight: 800; font-size: clamp(14px, 1.8vw, 20px);
+      padding: 6px 16px; border-radius: 999px; margin-bottom: 12px;
+    }
+    .typing {
+      font-family: ui-monospace, Consolas, monospace; font-size: clamp(16px, 2.2vw, 24px);
+      color: #f87171; background: #140b0e; border: 1px solid #4c1d24;
+      padding: 8px 18px; border-radius: 10px; margin-top: 12px;
+    }
+
+    /* Scene 3: Animated Cross Equalizer Logo */
+    .hero-logo {
+      width: clamp(110px, 16vw, 170px); height: clamp(110px, 16vw, 170px);
+      filter: drop-shadow(0 0 40px rgba(245,158,11,0.45)) drop-shadow(0 0 60px rgba(99,102,241,0.35));
+      margin-bottom: 20px;
+    }
+    .hero-logo .eq { transform-box: fill-box; transform-origin: center; animation: eqPulse 1.1s ease-in-out infinite; }
+    .hero-logo .b1 { animation-delay: 0.0s; }
+    .hero-logo .b2 { animation-delay: 0.14s; }
+    .hero-logo .b3 { animation-delay: 0.28s; }
+    .hero-logo .bc { animation-duration: 1.8s; }
+    .hero-logo .b5 { animation-delay: 0.28s; }
+    .hero-logo .b6 { animation-delay: 0.14s; }
+    .hero-logo .b7 { animation-delay: 0.0s; }
+    @keyframes eqPulse { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(0.55); } }
+
+    /* Scene 4: Magic split */
+    .magic-row {
+      display: grid; grid-template-columns: 1fr auto 1.2fr; gap: 18px; align-items: center;
+      width: 100%; max-width: 860px; margin-top: 14px;
+    }
+    body.vertical .magic-row { grid-template-columns: 1fr; gap: 12px; }
+    .tv-card {
+      background: #0b1224; border: 2px solid #10b981; border-radius: 16px;
+      padding: 18px 20px; text-align: left;
+      box-shadow: 0 0 40px rgba(16,185,129,0.28);
+      animation: popIn .5s cubic-bezier(.16,1.2,.3,1) both;
+    }
+    .tv-tag {
+      display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: 0.08em;
+      background: #10b981; color: #052e22; padding: 3px 9px; border-radius: 999px; margin-bottom: 10px;
+    }
+    .tv-verse { font-size: clamp(14px, 1.8vw, 20px); font-weight: 600; line-height: 1.4; color: #f8fafc; }
+    .tv-ref { font-size: clamp(12px, 1.4vw, 15px); font-weight: 800; color: var(--gold); margin-top: 8px; }
+    .bolt { font-size: 32px; color: var(--gold-lt); animation: pulse 0.9s infinite; }
+    @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.22); } }
+
+    /* Scene 5: CTA */
+    .cta-pill {
+      display: inline-block; margin-top: 18px;
+      background: linear-gradient(135deg, #6366f1, #4f46e5); color: #fff;
+      font-weight: 800; font-size: clamp(15px, 2vw, 22px);
+      padding: 14px 28px; border-radius: 14px;
+      box-shadow: 0 12px 38px rgba(99,102,241,0.55);
+    }
+    .fund-note {
+      margin-top: 16px; font-size: clamp(12px, 1.3vw, 15px);
+      color: var(--gold-lt); font-weight: 600;
+    }
+
+    /* Controls bar (hidden while recording) */
+    .controls {
+      margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+      align-items: center;
+    }
+    .controls button {
+      background: #18181b; color: #fafafa; border: 1px solid #2e2e36;
+      border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: .15s;
+    }
+    .controls button:hover { background: #27272a; }
+    .controls button.pri { background: #6366f1; border-color: #6366f1; }
+    .controls span.hint { font-size: 12px; color: #71717a; width: 100%; text-align: center; margin-top: 4px; }
+
+    /* Countdown overlay for clean recording */
+    .countdown {
+      position: absolute; inset: 0; z-index: 30;
+      background: rgba(5,6,10,0.88);
+      display: none; align-items: center; justify-content: center;
+      font-size: 96px; font-weight: 900; color: var(--gold-lt);
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-wrap" id="stage">
+    <div class="prog-bar"><div class="prog-fill" id="prog"></div></div>
+    <div class="countdown" id="cd">3</div>
+
+    <!-- SCENE 1: The Pastor Speaks (0–5.5s) -->
+    <section class="scene active" data-dur="5500">
+      <div class="kicker">Every Sunday Morning…</div>
+      <div class="bubble">“Turn to Habakkuk chapter 2 verse 4!”</div>
+      <svg class="char" width="180" height="170" viewBox="0 0 180 170">
+        <!-- Soundwave rings -->
+        <circle class="wave-ring" cx="122" cy="78" r="22" fill="none" stroke="#6366f1" stroke-width="4"/>
+        <!-- Pulpit -->
+        <rect x="44" y="114" width="92" height="50" rx="8" fill="#3f2b1d" stroke="#785233" stroke-width="3"/>
+        <rect x="34" y="106" width="112" height="14" rx="5" fill="#5c3d28"/>
+        <!-- Pastor torso -->
+        <rect x="64" y="76" width="52" height="44" rx="18" fill="#1e293b"/>
+        <polygon points="90,78 82,110 98,110" fill="#f8fafc"/>
+        <rect x="87" y="84" width="6" height="24" rx="2" fill="#f59e0b"/>
+        <!-- Head -->
+        <circle cx="90" cy="52" r="24" fill="#8d5524"/>
+        <circle cx="82" cy="50" r="3" fill="#09090b"/>
+        <circle cx="98" cy="50" r="3" fill="#09090b"/>
+        <path d="M82 60 Q90 68 98 60" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+        <!-- Mic -->
+        <line x1="112" y1="108" x2="112" y2="74" stroke="#94a3b8" stroke-width="3"/>
+        <circle cx="112" cy="70" r="6" fill="#e2e8f0"/>
+      </svg>
+    </section>
+
+    <!-- SCENE 2: The Media Booth Panic (5.5–12.5s) -->
+    <section class="scene" data-dur="7000">
+      <div class="timer-badge">⏱ Awkward Silence: <span id="awkTime">00:08</span></div>
+      <div class="headline">Meanwhile in the media booth…</div>
+      <svg class="panic" width="210" height="130" viewBox="0 0 210 130">
+        <!-- Blank TV on left -->
+        <rect x="10" y="18" width="76" height="52" rx="6" fill="#09090b" stroke="#3f3f46" stroke-width="3"/>
+        <text x="48" y="48" text-anchor="middle" fill="#52525b" font-size="11" font-weight="700">BLANK…</text>
+        <!-- Operator -->
+        <circle cx="136" cy="52" r="22" fill="#8d5524"/>
+        <circle cx="129" cy="49" r="3.5" fill="#fff"/><circle cx="129" cy="49" r="1.5" fill="#000"/>
+        <circle cx="143" cy="49" r="3.5" fill="#fff"/><circle cx="143" cy="49" r="1.5" fill="#000"/>
+        <ellipse cx="136" cy="61" rx="6" ry="5" fill="#09090b"/>
+        <!-- Sweat drop -->
+        <path class="sweat" d="M164 38 C164 38 171 48 164 52 C157 48 164 38 164 38 Z" fill="#38bdf8"/>
+        <!-- Laptop -->
+        <rect x="98" y="88" width="84" height="32" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+        <text x="140" y="108" text-anchor="middle" fill="#f87171" font-size="11" font-weight="800">HELP!</text>
+      </svg>
+      <div class="typing" id="typeText">H-A-B-A-K… wait how do you spell it??</div>
+    </section>
+
+    <!-- SCENE 3: Hero Reveal (12.5–16.5s) -->
+    <section class="scene" data-dur="4000">
+      <svg class="hero-logo" viewBox="0 0 512 512">
+        <defs>
+          <linearGradient id="adBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#111A33"/><stop offset="100%" stop-color="#070B16"/></linearGradient>
+          <linearGradient id="adGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FDE68A"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient>
+        </defs>
+        <rect width="512" height="512" rx="112" fill="url(#adBg)"/>
+        <rect x="10" y="10" width="492" height="492" rx="104" fill="none" stroke="#1E2D4A" stroke-width="6"/>
+        <rect class="eq b1" x="108" y="182" width="28" height="60" rx="14" fill="#FFFFFF" opacity="0.55"/>
+        <rect class="eq b2" x="154" y="166" width="28" height="92" rx="14" fill="#FFFFFF" opacity="0.88"/>
+        <rect class="eq b3" x="200" y="156" width="28" height="112" rx="14" fill="#FFFFFF"/>
+        <rect class="eq bc" x="242" y="88" width="28" height="336" rx="14" fill="url(#adGold)"/>
+        <rect class="eq b5" x="284" y="156" width="28" height="112" rx="14" fill="#FFFFFF"/>
+        <rect class="eq b6" x="330" y="166" width="28" height="92" rx="14" fill="#FFFFFF" opacity="0.88"/>
+        <rect class="eq b7" x="376" y="182" width="28" height="60" rx="14" fill="#FFFFFF" opacity="0.55"/>
+      </svg>
+      <div class="headline">Meet <span style="color:#fde68a">ChurchVerse</span>.</div>
+      <div class="sub">The moment the pastor speaks it. On screen.</div>
+    </section>
+
+    <!-- SCENE 4: Instant Magic (16.5–24s) -->
+    <section class="scene" data-dur="7500">
+      <div class="kicker">Auto-Detected in 0.4 Seconds</div>
+      <div class="headline">Zero typing. Zero awkward pause.</div>
+      <div class="magic-row">
+        <div style="background:#11131b;border:1px solid #27272a;border-radius:16px;padding:18px;text-align:left">
+          <div style="font-size:11px;font-weight:800;color:#a5b4fc;letter-spacing:.08em;margin-bottom:8px">🎙 LIVE PASTOR MIC</div>
+          <div style="font-size:clamp(14px,1.7vw,19px);font-weight:600;color:#fff">“Turn to Habakkuk chapter 2 verse 4…”</div>
+          <div style="margin-top:10px;font-size:12px;color:#34d399;font-weight:700">✓ Offline AI · Works without Wi-Fi</div>
+        </div>
+        <div class="bolt">⚡</div>
+        <div class="tv-card">
+          <div class="tv-tag">● ON AIR · FREESHOW &amp; OBS</div>
+          <div class="tv-verse">“Behold, his soul which is lifted up is not upright in him: but the just shall live by his faith.”</div>
+          <div class="tv-ref">HABAKKUK 2:4 · KJV</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 5: Call to Action (24–30s) -->
+    <section class="scene" data-dur="6000">
+      <div class="kicker">Free For Every Church</div>
+      <div class="headline">Never make your pastor wait again.</div>
+      <div class="sub">Works with <strong>FreeShow</strong>, <strong>Church TV</strong> &amp; <strong>OBS</strong> · KJV, BBE &amp; ASV included offline · 3 Studio Consoles.</div>
+      <div class="cta-pill">ashnok9-sudo.github.io/ChurchVerse-site</div>
+      <div class="fund-note">💛 Every download &amp; gift supports our Church Building Fund</div>
+    </section>
+  </div>
+
+  <div class="controls">
+    <button class="pri" id="playBtn">❚❚ Pause</button>
+    <button id="restartBtn">↺ Replay</button>
+    <button id="ratioBtn">Switch to 9:16 (TikTok / Reels)</button>
+    <button id="recBtn">● Clean Record Mode (R)</button>
+    <span class="hint">Tip: Open in OBS (Window Capture) or press Win+G, click <b>Clean Record Mode</b>, and record after the 3-2-1 countdown! Press <b>Esc</b> to exit record mode.</span>
+  </div>
+
+  <script>
+    const scenes = [...document.querySelectorAll(".scene")];
+    const durs = scenes.map(s => +s.dataset.dur || 5000);
+    const total = durs.reduce((a, b) => a + b, 0);
+    let idx = 0, elapsed = 0, playing = true, last = performance.now();
+
+    function setScene(i) {
+      idx = i;
+      scenes.forEach((s, j) => s.classList.toggle("active", j === i));
+    }
+
+    function tick(now) {
+      const dt = now - last; last = now;
+      if (playing) {
+        elapsed += dt;
+        if (elapsed >= total) elapsed = 0;
+        let acc = 0, cur = 0;
+        for (let i = 0; i < durs.length; i++) {
+          if (elapsed < acc + durs[i]) { cur = i; break; }
+          acc += durs[i];
+        }
+        if (cur !== idx) setScene(cur);
+        document.getElementById("prog").style.width = ((elapsed / total) * 100) + "%";
+        // Animate awkward silence counter in scene 2
+        if (cur === 1) {
+          const secs = Math.min(12, Math.floor((elapsed - durs[0]) / 650) + 1);
+          document.getElementById("awkTime").textContent = "00:" + String(secs).padStart(2, "0");
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    document.getElementById("playBtn").onclick = (e) => {
+      playing = !playing;
+      e.target.textContent = playing ? "❚❚ Pause" : "▶ Play";
+    };
+    document.getElementById("restartBtn").onclick = () => {
+      elapsed = 0; setScene(0); playing = true;
+      document.getElementById("playBtn").textContent = "❚❚ Pause";
+    };
+    document.getElementById("ratioBtn").onclick = (e) => {
+      document.body.classList.toggle("vertical");
+      e.target.textContent = document.body.classList.contains("vertical")
+        ? "Switch to 16:9 (YouTube / Web)" : "Switch to 9:16 (TikTok / Reels)";
+    };
+
+    function startCleanRecord() {
+      document.body.classList.add("recording");
+      playing = false; elapsed = 0; setScene(0);
+      const cd = document.getElementById("cd");
+      cd.style.display = "flex";
+      let n = 3; cd.textContent = n;
+      const iv = setInterval(() => {
+        n--;
+        if (n <= 0) {
+          clearInterval(iv);
+          cd.style.display = "none";
+          last = performance.now();
+          playing = true;
+        } else {
+          cd.textContent = n;
+        }
+      }, 800);
+    }
+    document.getElementById("recBtn").onclick = startCleanRecord;
+    document.addEventListener("keydown", e => {
+      if (e.key.toLowerCase() === "r") startCleanRecord();
+      if (e.key === "Escape") document.body.classList.remove("recording");
+    });
+  </script>
+</body>
+</html>
