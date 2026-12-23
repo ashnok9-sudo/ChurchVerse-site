@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ChurchVerse — How It Works (Animated Walkthrough)</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <style>
+    :root {
+      --bg: #07080d;
+      --s1: #0f1117;
+      --s2: #161923;
+      --line: rgba(255,255,255,0.1);
+      --indigo: #6366f1;
+      --gold: #f59e0b;
+      --emerald: #10b981;
+      --fg: #fafafa;
+      --fg2: #a1a1aa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh; background: #030407; color: var(--fg);
+      font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+
+    /* Outer viewport frame */
+    .frame {
+      position: relative;
+      width: min(96vw, 1140px);
+      aspect-ratio: 16 / 9;
+      border-radius: 20px;
+      overflow: hidden;
+      background: radial-gradient(ellipse 90% 80% at 50% 20%, #15182b 0%, #07080d 72%);
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 32px 96px rgba(0,0,0,0.88);
+    }
+    body.recording .frame {
+      width: 100vw !important; height: 100vh !important; aspect-ratio: auto !important;
+      border-radius: 0 !important; border: 0 !important;
+    }
+    body.recording .controls { display: none !important; }
+
+    /* Smooth zoom camera layer */
+    .camera {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      transform-origin: center center;
+      transition: transform 0.9s cubic-bezier(.22,1,.36,1);
+      will-change: transform;
+    }
+
+    /* Authentic ChurchVerse Live Console mock window */
+    .app-win {
+      width: 88%; height: 82%;
+      background: #0b0d13;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 16px;
+      box-shadow: 0 28px 80px rgba(0,0,0,0.75);
+      display: grid;
+      grid-template-rows: 46px 1fr;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Header bar */
+    .app-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 14px; background: #0e1018; border-bottom: 1px solid var(--line);
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 13.5px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #52525b; transition: .3s; }
+    .dot.on { background: var(--emerald); box-shadow: 0 0 10px rgba(16,185,129,0.8); }
+    .conn { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--fg2); font-weight: 600; }
+
+    .audio-bar {
+      display: flex; align-items: center; gap: 8px;
+      background: #141722; border: 1px solid var(--line); border-radius: 10px;
+      padding: 4px 10px; font-size: 11px; color: #e4e4e7;
+    }
+    .vu { display: flex; gap: 2.5px; align-items: center; height: 12px; }
+    .vu i { width: 3px; height: 100%; border-radius: 2px; background: #27272a; transition: background .12s; }
+    .vu i.on { background: var(--emerald); }
+
+    .head-btns { display: flex; align-items: center; gap: 8px; }
+    .pill-btn {
+      font-size: 11px; font-weight: 700; padding: 5px 11px; border-radius: 999px;
+      border: 1px solid var(--line); background: #181b26; color: #e4e4e7;
+      transition: all .25s ease;
+    }
+    .pill-btn.listening {
+      background: var(--emerald); color: #052e22; border-color: var(--emerald);
+      box-shadow: 0 0 18px rgba(16,185,129,0.55);
+    }
+    .pill-btn.hold-on {
+      background: var(--gold); color: #1c1917; border-color: var(--gold);
+      box-shadow: 0 0 16px rgba(245,158,11,0.55);
+    }
+
+    /* Main 3-part body */
+    .app-body {
+      display: grid; grid-template-columns: 44px 190px 1fr 190px;
+      min-height: 0; overflow: hidden;
+    }
+    .rail {
+      background: #0b0d14; border-right: 1px solid var(--line);
+      display: flex; flex-direction: column; align-items: center; padding: 10px 0; gap: 10px;
+    }
+    .rail-i {
+      width: 28px; height: 28px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; color: #a1a1aa; border: 1px solid transparent;
+    }
+    .rail-i.act { background: rgba(99,102,241,0.2); border-color: rgba(99,102,241,0.5); color: #fff; }
+
+    .left-col, .right-col {
+      background: #0d0f16; padding: 10px; font-size: 11px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .left-col { border-right: 1px solid var(--line); }
+    .right-col { border-left: 1px solid var(--line); }
+
+    .search-box {
+      position: relative;
+      background: #151824; border: 1px solid #2e3242; border-radius: 8px;
+      padding: 6px 8px; color: #fafafa; font-size: 11px; font-weight: 600;
+      min-height: 28px; display: flex; align-items: center;
+    }
+    .search-box.focus { border-color: #818cf8; box-shadow: 0 0 0 2px rgba(99,102,241,0.28); }
+    .q-drop {
+      position: absolute; top: 32px; left: 0; right: 0; z-index: 30;
+      background: #11131d; border: 1px solid #3f3f46; border-radius: 9px;
+      box-shadow: 0 14px 32px rgba(0,0,0,0.7);
+      padding: 4px; opacity: 0; transform: translateY(-4px);
+      transition: .25s ease; pointer-events: none;
+    }
+    .q-drop.show { opacity: 1; transform: none; }
+    .q-row {
+      padding: 6px 7px; border-radius: 6px; font-size: 10.5px; color: #e4e4e7;
+    }
+    .q-row.sel { background: rgba(99,102,241,0.28); color: #fff; font-weight: 700; }
+
+    .sec-lbl { font-size: 9.5px; font-weight: 800; letter-spacing: 0.09em; color: #71717a; text-transform: uppercase; }
+    .plan-item {
+      padding: 5px 7px; border-radius: 6px; background: #141722;
+      border: 1px solid rgba(255,255,255,0.06); color: #d4d4d8; font-size: 10.5px;
+    }
+    .plan-item.live { border-color: rgba(99,102,241,0.65); background: rgba(99,102,241,0.16); color: #fff; font-weight: 700; }
+
+    /* Center monitor */
+    .center-col {
+      padding: 12px; display: flex; flex-direction: column; gap: 10px;
+      background: #0a0c12; min-height: 0;
+    }
+    .monitor {
+      flex: 1; border-radius: 12px; overflow: hidden; position: relative;
+      background: radial-gradient(circle at 50% 30%, #1c1f35 0%, #05060a 80%);
+      border: 1px solid rgba(255,255,255,0.1);
+      display: flex; flex-direction: column; justify-content: flex-end; padding: 18px;
+    }
+    .on-air-tag {
+      position: absolute; top: 10px; left: 10px;
+      font-size: 9.5px; font-weight: 800; letter-spacing: .08em;
+      padding: 3px 8px; border-radius: 999px; background: #ef4444; color: #fff;
+      opacity: 0; transition: opacity .3s;
+    }
+    .on-air-tag.show { opacity: 1; }
+    .lt-box {
+      background: rgba(8,10,18,0.88); border-left: 4px solid var(--gold);
+      border-radius: 10px; padding: 12px 14px;
+      opacity: 0; transform: translateY(10px);
+      transition: all .45s cubic-bezier(.16,1,.3,1);
+    }
+    .lt-box.show { opacity: 1; transform: translateY(0); }
+    .lt-verse { font-size: 13.5px; line-height: 1.4; color: #fff; font-weight: 500; }
+    .lt-ref { font-size: 10.5px; color: #fde68a; font-weight: 800; letter-spacing: .06em; margin-top: 6px; text-transform: uppercase; }
+
+    .tx-bar {
+      background: #12151f; border: 1px solid var(--line); border-radius: 10px;
+      padding: 8px 11px; font-size: 11px; color: #e4e4e7;
+      display: flex; align-items: center; gap: 8px; min-height: 36px;
+    }
+    .tx-tag { font-size: 9px; font-weight: 800; color: #a5b4fc; text-transform: uppercase; letter-spacing: .08em; }
+
+    .sug-card {
+      background: #141722; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px; padding: 7px 8px; font-size: 10.5px;
+      opacity: 0.35; transition: all .3s ease;
+    }
+    .sug-card.hot {
+      opacity: 1; border-color: rgba(245,158,11,0.7);
+      background: rgba(245,158,11,0.12);
+    }
+    .sug-card b { color: #fde68a; display: block; margin-bottom: 2px; }
+
+    /* Highlight ring around focused element */
+    .hl {
+      outline: 2.5px solid #818cf8 !important;
+      outline-offset: 4px;
+      box-shadow: 0 0 28px rgba(99,102,241,0.55) !important;
+    }
+
+    /* Animated Step Caption Overlay (stays crisp outside camera zoom!) */
+    .caption-pill {
+      position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%);
+      z-index: 40;
+      display: flex; align-items: center; gap: 12px;
+      background: rgba(9,11,18,0.92); backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 999px;
+      padding: 10px 22px;
+      box-shadow: 0 18px 46px rgba(0,0,0,0.75);
+      transition: opacity .3s ease, transform .3s ease;
+    }
+    .step-num {
+      background: var(--indigo); color: #fff; font-weight: 800; font-size: 12px;
+      width: 26px; height: 26px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .step-txt { font-size: clamp(14px, 1.7vw, 20px); font-weight: 700; letter-spacing: -0.01em; color: #fff; }
+
+    /* Intro / Outro overlay */
+    .card-ov {
+      position: absolute; inset: 0; z-index: 50;
+      background: radial-gradient(ellipse 80% 70% at 50% 35%, #171a33 0%, #06070c 75%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; gap: 14px;
+      opacity: 0; pointer-events: none; transition: opacity .45s ease;
+    }
+    .card-ov.show { opacity: 1; }
+    .card-ov h1 { font-size: clamp(28px, 4.2vw, 52px); font-weight: 800; letter-spacing: -0.03em; }
+    .card-ov p { color: var(--fg2); font-size: clamp(14px, 1.6vw, 19px); }
+    .cta-url {
+      margin-top: 6px; padding: 10px 22px; border-radius: 999px;
+      background: var(--indigo); color: #fff; font-weight: 800; font-size: 16px;
+    }
+
+    /* Progress bar */
+    .prog { position: absolute; top: 0; left: 0; right: 0; height: 4px; background: rgba(255,255,255,0.08); z-index: 60; }
+    .prog > div { height: 100%; width: 0%; background: linear-gradient(90deg,#6366f1,#f59e0b,#10b981); transition: width .12s linear; }
+
+    /* 3-2-1 countdown */
+    .cd {
+      position: fixed; inset: 0; z-index: 100; display: none;
+      align-items: center; justify-content: center;
+      background: rgba(0,0,0,0.86); font-size: 120px; font-weight: 900; color: #fde68a;
+    }
+
+    /* Bottom controls (hidden in clean record mode) */
+    .controls {
+      margin-top: 14px; display: flex; flex-wrap: wrap; gap: 10px;
+      align-items: center; justify-content: center; font-size: 13px; color: var(--fg2);
+    }
+    .controls button {
+      background: #18181b; color: #fff; border: 1px solid #2e2e33;
+      border-radius: 10px; padding: 8px 14px; font-weight: 600; cursor: pointer;
+    }
+    .controls button.pri { background: var(--indigo); border-color: var(--indigo); }
+  </style>
+</head>
+<body>
+  <div class="cd" id="cd">3</div>
+
+  <div class="frame" id="frame">
+    <div class="prog"><div id="prog"></div></div>
+
+    <!-- Intro / Outro Card -->
+    <div class="card-ov show" id="introCard">
+      <img src="assets/logo.svg" alt="ChurchVerse" style="width:76px;height:76px;border-radius:18px" />
+      <h1 id="ovTitle">How ChurchVerse Works</h1>
+      <p id="ovSub">From pastor's mic to Church TV &amp; OBS in under 1 second.</p>
+      <div class="cta-url" id="ovUrl" style="display:none">ashnok9-sudo.github.io/ChurchVerse-site</div>
+    </div>
+
+    <!-- Camera-Zoomable Authentic App Frame -->
+    <div class="camera" id="camera">
+      <div class="app-win">
+        <div class="app-head">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div class="brand">
+              <img src="assets/logo.svg" alt="" style="width:20px;height:20px;border-radius:5px" />
+              ChurchVerse
+            </div>
+            <div class="conn" id="fsConn"><span class="dot" id="fsDot"></span>FreeShow</div>
+            <div class="conn"><span class="dot on"></span>Audio</div>
+          </div>
+
+          <div class="audio-bar" id="audioBar">
+            <span id="modelLbl">Online (faster)</span>
+            <span style="color:#52525b">|</span>
+            <span>To SW (Pastor Mic)</span>
+            <div class="vu" id="vu"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+
+          <div class="head-btns">
+            <div class="pill-btn" id="holdBtn">HOLD</div>
+            <div class="pill-btn" id="listenBtn">Start Listening</div>
+          </div>
+        </div>
+
+        <div class="app-body">
+          <div class="rail">
+            <div class="rail-i act">📡</div>
+            <div class="rail-i" id="planIcon">📝</div>
+            <div class="rail-i">🖥</div>
+            <div class="rail-i">⊞</div>
+            <div class="rail-i">?</div>
+          </div>
+
+          <div class="left-col">
+            <div class="search-box" id="searchBox">
+              <span id="qText" style="color:#71717a">Type j316, g11, or search…</span>
+              <div class="q-drop" id="qDrop">
+                <div class="q-row sel">❝ John 3:16 — For God so loved…</div>
+                <div class="q-row">❝ John 3:1-6</div>
+              </div>
+            </div>
+            <div class="sec-lbl" style="margin-top:6px">Sermon Plan</div>
+            <div class="plan-item" id="p1">Romans 8:28</div>
+            <div class="plan-item" id="p2">Psalm 23:1</div>
+            <div class="plan-item" id="p3">John 3:16</div>
+          </div>
+
+          <div class="center-col">
+            <div class="monitor" id="monitor">
+              <div class="on-air-tag" id="onAir">● ON AIR · FREESHOW &amp; OBS</div>
+              <div class="lt-box" id="ltBox">
+                <div class="lt-verse" id="ltVerse">For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.</div>
+                <div class="lt-ref" id="ltRef">JOHN 3:16 · KJV</div>
+              </div>
+            </div>
+            <div class="tx-bar" id="txBar">
+              <span class="tx-tag">Heard</span>
+              <span id="txText" style="color:#a1a1aa">Waiting for pastor's mic…</span>
+            </div>
+          </div>
+
+          <div class="right-col">
+            <div class="sec-lbl">Suggestions</div>
+            <div class="sug-card" id="sug1">
+              <b>Psalm 23:1 · quote</b>
+              The LORD is my shepherd; I shall not want.
+            </div>
+            <div class="sug-card" id="sug2">
+              <b>Romans 8:28 · plan</b>
+              And we know that all things work together…
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step caption pill (outside camera transform so it stays sharp) -->
+    <div class="caption-pill" id="capPill" style="opacity:0">
+      <div class="step-num" id="capNum">1</div>
+      <div class="step-txt" id="capTxt">Pick your pastor's mic</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="pri" id="playBtn">❚❚ Pause</button>
+    <button id="replayBtn">↺ Replay</button>
+    <button id="recBtn">● Clean Record Mode (R)</button>
+    <span>Tip: Click <b>Clean Record Mode</b>, capture with <b>OBS</b> or <b>Win+G</b>, press <b>Esc</b> to exit.</span>
+  </div>
+
+  <script>
+    const cam = document.getElementById("camera");
+    const introCard = document.getElementById("introCard");
+    const ovTitle = document.getElementById("ovTitle");
+    const ovSub = document.getElementById("ovSub");
+    const ovUrl = document.getElementById("ovUrl");
+    const capPill = document.getElementById("capPill");
+    const capNum = document.getElementById("capNum");
+    const capTxt = document.getElementById("capTxt");
+
+    const els = {
+      fsConn: document.getElementById("fsConn"),
+      fsDot: document.getElementById("fsDot"),
+      audioBar: document.getElementById("audioBar"),
+      holdBtn: document.getElementById("holdBtn"),
+      listenBtn: document.getElementById("listenBtn"),
+      searchBox: document.getElementById("searchBox"),
+      qText: document.getElementById("qText"),
+      qDrop: document.getElementById("qDrop"),
+      ltBox: document.getElementById("ltBox"),
+      ltVerse: document.getElementById("ltVerse"),
+      ltRef: document.getElementById("ltRef"),
+      onAir: document.getElementById("onAir"),
+      txText: document.getElementById("txText"),
+      sug1: document.getElementById("sug1"),
+      p3: document.getElementById("p3"),
+    };
+
+    function clearHighlights() {
+      document.querySelectorAll(".hl").forEach(x => x.classList.remove("hl"));
+    }
+
+    const steps = [
+      {
+        dur: 3200,
+        run() {
+          ovTitle.textContent = "How ChurchVerse Works";
+          ovSub.textContent = "From pastor's mic to Church TV & OBS in under 1 second.";
+          ovUrl.style.display = "none";
+          introCard.classList.add("show");
+          capPill.style.opacity = "0";
+          cam.style.transform = "scale(1) translate(0%, 0%)";
+          clearHighlights();
+          els.fsDot.classList.remove("on");
+          els.listenBtn.classList.remove("listening");
+          els.listenBtn.textContent = "Start Listening";
+          els.holdBtn.classList.remove("hold-on");
+          els.ltBox.classList.remove("show");
+          els.onAir.classList.remove("show");
+          els.qDrop.classList.remove("show");
+          els.sug1.classList.remove("hot");
+          els.p3.classList.remove("live");
+          els.qText.textContent = "Type j316, g11, or search…";
+          els.qText.style.color = "#71717a";
+          els.txText.textContent = "Waiting for pastor's mic…";
+        }
+      },
+      {
+        dur: 4200,
+        num: "1",
+        cap: "Pick your pastor's mic",
+        run() {
+          introCard.classList.remove("show");
+          capPill.style.opacity = "1";
+          clearHighlights();
+          els.audioBar.classList.add("hl");
+          cam.style.transform = "scale(1.65) translate(0%, 34%)";
+        }
+      },
+      {
+        dur: 4000,
+        num: "2",
+        cap: "Auto-connects to FreeShow",
+        run() {
+          clearHighlights();
+          els.fsDot.classList.add("on");
+          els.fsConn.classList.add("hl");
+          cam.style.transform = "scale(1.75) translate(25%, 34%)";
+        }
+      },
+      {
+        dur: 5200,
+        num: "3",
+        cap: "Press Start — AI listens live",
+        run() {
+          clearHighlights();
+          els.listenBtn.classList.add("listening", "hl");
+          els.listenBtn.textContent = "Listening…";
+          cam.style.transform = "scale(1.45) translate(-18%, 22%)";
+          setTimeout(() => {
+            els.txText.textContent = "“Turn with me to John chapter 3 verse 16.”";
+            els.ltVerse.textContent = "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.";
+            els.ltRef.textContent = "JOHN 3:16 · KJV";
+            els.ltBox.classList.add("show");
+            els.onAir.classList.add("show");
+            els.p3.classList.add("live");
+            cam.style.transform = "scale(1.18) translate(0%, 0%)";
+          }, 1500);
+        }
+      },
+      {
+        dur: 4800,
+        num: "4",
+        cap: "Or jump instantly: type j316",
+        run() {
+          clearHighlights();
+          els.searchBox.classList.add("hl", "focus");
+          cam.style.transform = "scale(1.65) translate(24%, 14%)";
+          els.qText.style.color = "#fff";
+          els.qText.textContent = "j";
+          setTimeout(() => els.qText.textContent = "j3", 280);
+          setTimeout(() => els.qText.textContent = "j31", 520);
+          setTimeout(() => {
+            els.qText.textContent = "j316";
+            els.qDrop.classList.add("show");
+          }, 760);
+        }
+      },
+      {
+        dur: 4400,
+        num: "5",
+        cap: "Safe HOLD mode for live control",
+        run() {
+          clearHighlights();
+          els.qDrop.classList.remove("show");
+          els.searchBox.classList.remove("focus");
+          els.holdBtn.classList.add("hold-on", "hl");
+          els.sug1.classList.add("hot", "hl");
+          cam.style.transform = "scale(1.38) translate(-24%, 8%)";
+        }
+      },
+      {
+        dur: 3800,
+        run() {
+          clearHighlights();
+          capPill.style.opacity = "0";
+          ovTitle.textContent = "Download ChurchVerse Free";
+          ovSub.textContent = "Works offline · FreeShow & OBS ready · Supports our Building Fund";
+          ovUrl.style.display = "inline-block";
+          introCard.classList.add("show");
+          cam.style.transform = "scale(1)";
+        }
+      }
+    ];
+
+    const total = steps.reduce((a, b) => a + b.dur, 0);
+    let idx = -1, elapsed = 0, playing = true, last = performance.now();
+
+    function applyStep(i) {
+      idx = i;
+      const st = steps[i];
+      if (st.num) {
+        capNum.textContent = st.num;
+        capTxt.textContent = st.cap;
+      }
+      st.run();
+    }
+
+    function tick(now) {
+      const dt = now - last; last = now;
+      if (playing) {
+        elapsed += dt;
+        if (elapsed >= total) elapsed = 0;
+        let acc = 0, cur = 0;
+        for (let i = 0; i < steps.length; i++) {
+          if (elapsed < acc + steps[i].dur) { cur = i; break; }
+          acc += steps[i].dur;
+        }
+        if (cur !== idx) applyStep(cur);
+        document.getElementById("prog").style.width = ((elapsed / total) * 100) + "%";
+      }
+      requestAnimationFrame(tick);
+    }
+    applyStep(0);
+    requestAnimationFrame(tick);
+
+    // Subtle live VU meter pulse
+    const bars = [...document.querySelectorAll("#vu i")];
+    setInterval(() => {
+      const n = 2 + Math.floor(Math.random() * 6);
+      bars.forEach((b, i) => b.classList.toggle("on", i < n));
+    }, 140);
+
+    document.getElementById("playBtn").onclick = (e) => {
+      playing = !playing;
+      e.target.textContent = playing ? "❚❚ Pause" : "▶ Play";
+    };
+    document.getElementById("replayBtn").onclick = () => {
+      elapsed = 0; applyStep(0); playing = true;
+      document.getElementById("playBtn").textContent = "❚❚ Pause";
+    };
+
+    function startCleanRecord() {
+      document.body.classList.add("recording");
+      playing = false; elapsed = 0; applyStep(0);
+      const cd = document.getElementById("cd");
+      cd.style.display = "flex";
+      let n = 3; cd.textContent = n;
+      const iv = setInterval(() => {
+        n--;
+        if (n <= 0) {
+          clearInterval(iv);
+          cd.style.display = "none";
+          last = performance.now();
+          playing = true;
+        } else {
+          cd.textContent = n;
+        }
+      }, 750);
+    }
+    document.getElementById("recBtn").onclick = startCleanRecord;
+    document.addEventListener("keydown", e => {
+      if (e.key.toLowerCase() === "r") startCleanRecord();
+      if (e.key === "Escape") document.body.classList.remove("recording");
+    });
+  </script>
+</body>
+</html>
