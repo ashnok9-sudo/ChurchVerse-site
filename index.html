@@ -320,6 +320,79 @@
     /* Scroll reveal */
     .reveal { opacity: 0; transform: translateY(20px); transition: opacity .65s ease, transform .65s ease; }
     .reveal.in { opacity: 1; transform: none; }
+
+    /* Connects to what you already have — macOS Dock Magnification */
+    .dock-section { padding: 92px 0 84px; text-align: center; }
+    .dock-section h2 { font-size: clamp(32px, 4.8vw, 56px); line-height: 1.06; letter-spacing: -0.03em; margin-bottom: 14px; }
+    .dock-section h2 span { color: #818cf8; }
+    .dock-sub { color: var(--fg2); font-size: clamp(15px, 1.5vw, 18px); max-width: 620px; margin: 0 auto 44px; }
+    .dock-stage {
+      display: flex; justify-content: center; align-items: flex-end;
+      min-height: 168px; padding: 34px 16px 20px; position: relative;
+    }
+    .dock-row {
+      display: flex; align-items: flex-end; justify-content: center; gap: 14px;
+      padding: 12px 16px; border-radius: 26px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border: 1px solid rgba(255,255,255,0.08);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    }
+    .dock-item {
+      position: relative; width: 78px; height: 78px; flex: 0 0 auto;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 20px;
+      background: linear-gradient(180deg, #1b1d28 0%, #101219 100%);
+      border: 1px solid rgba(255,255,255,0.11);
+      box-shadow: 0 12px 26px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
+      color: #f4f4f5;
+      transform-origin: center bottom;
+      will-change: transform;
+      cursor: default;
+      user-select: none;
+    }
+    .dock-item svg { width: 34px; height: 34px; transition: filter .2s ease; }
+    .dock-item.dock-center {
+      background: linear-gradient(180deg, #fafaf9 0%, #e7e5e4 100%);
+      border-color: rgba(255,255,255,0.75);
+      box-shadow: 0 18px 42px rgba(99,102,241,0.34), 0 0 0 1px rgba(255,255,255,0.25) inset;
+      color: #0b0d14;
+    }
+    .dock-item.dock-center svg { width: 46px; height: 46px; }
+    .dock-item.is-hot {
+      border-color: rgba(129,140,248,0.65);
+      box-shadow: 0 18px 38px rgba(0,0,0,0.6), 0 0 24px rgba(99,102,241,0.28);
+    }
+    .dock-item.dock-center.is-hot {
+      border-color: #ffffff;
+      box-shadow: 0 22px 48px rgba(99,102,241,0.48), 0 0 28px rgba(253,230,138,0.32);
+    }
+    .dock-tip {
+      position: absolute; bottom: calc(100% + 12px); left: 50%;
+      transform: translateX(-50%) translateY(6px);
+      background: rgba(17,19,28,0.96); color: #fafafa;
+      border: 1px solid rgba(255,255,255,0.16);
+      padding: 6px 12px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 600; white-space: nowrap;
+      pointer-events: none; opacity: 0;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.55);
+      transition: opacity .16s ease, transform .16s ease;
+    }
+    .dock-item.is-hot .dock-tip {
+      opacity: 1; transform: translateX(-50%) translateY(0);
+    }
+    .dock-mobile-lbl { display: none; font-size: 11px; color: var(--fg2); margin-top: 6px; font-weight: 600; }
+    .dock-slot { display: flex; flex-direction: column; align-items: center; }
+    .dock-meta { margin-top: 22px; font-size: 13px; color: var(--fg3); letter-spacing: 0.01em; }
+    @media (max-width: 720px) {
+      .dock-stage { min-height: 0; padding: 14px 8px 8px; }
+      .dock-row {
+        flex-wrap: wrap; gap: 16px 14px; padding: 18px 14px;
+        border-radius: 20px; max-width: 360px;
+      }
+      .dock-item { width: 68px; height: 68px; border-radius: 18px; transform: none !important; }
+      .dock-tip { display: none !important; }
+      .dock-mobile-lbl { display: block; }
+    }
   </style>
 </head>
 <body>
@@ -420,6 +493,112 @@
           </div>
           <div class="demo-pills" id="demoPills"></div>
         </div>
+      </div>
+    </section>
+
+    <!-- Connects to what you already have (macOS Dock magnification) -->
+    <section id="connects" class="dock-section reveal">
+      <div class="container">
+        <div class="eyebrow">Seamless Setup</div>
+        <h2>Connects to what<br/>you <span>already have</span></h2>
+        <p class="dock-sub">
+          Audio in from your microphone, sound desk, or VB-Cable.<br/>
+          Scripture out to FreeShow, OBS, and your Church TV.
+        </p>
+
+        <div class="dock-stage">
+          <div class="dock-row" id="cvDock" aria-label="ChurchVerse integrations">
+            <div class="dock-slot">
+              <div class="dock-item" data-label="Microphone">
+                <span class="dock-tip">Microphone</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="2.5" width="6" height="11" rx="3"/>
+                  <path d="M5.5 10.5a6.5 6.5 0 0 0 13 0"/>
+                  <line x1="12" y1="17" x2="12" y2="21"/>
+                  <line x1="8.5" y1="21" x2="15.5" y2="21"/>
+                </svg>
+              </div>
+              <span class="dock-mobile-lbl">Microphone</span>
+            </div>
+
+            <div class="dock-slot">
+              <div class="dock-item" data-label="Sound desk">
+                <span class="dock-tip">Sound desk</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="6" y1="4" x2="6" y2="20"/>
+                  <line x1="12" y1="4" x2="12" y2="20"/>
+                  <line x1="18" y1="4" x2="18" y2="20"/>
+                  <circle cx="6" cy="9" r="2.1" fill="#101219"/>
+                  <circle cx="12" cy="14.5" r="2.1" fill="#101219"/>
+                  <circle cx="18" cy="7.5" r="2.1" fill="#101219"/>
+                </svg>
+              </div>
+              <span class="dock-mobile-lbl">Sound desk</span>
+            </div>
+
+            <div class="dock-slot">
+              <div class="dock-item" data-label="VB-Cable">
+                <span class="dock-tip">VB-Cable</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 16v-3a4 4 0 0 1 4-4h2"/>
+                  <path d="M20 8v3a4 4 0 0 1-4 4h-2"/>
+                  <rect x="2" y="16" width="4" height="4" rx="1"/>
+                  <rect x="18" y="4" width="4" height="4" rx="1"/>
+                  <circle cx="12" cy="12" r="2.3" stroke="#818cf8"/>
+                </svg>
+              </div>
+              <span class="dock-mobile-lbl">VB-Cable</span>
+            </div>
+
+            <div class="dock-slot">
+              <div class="dock-item dock-center" data-label="ChurchVerse">
+                <span class="dock-tip">ChurchVerse</span>
+                <img src="assets/logo.svg" alt="ChurchVerse" style="width:52px;height:52px;border-radius:12px" />
+              </div>
+              <span class="dock-mobile-lbl">ChurchVerse</span>
+            </div>
+
+            <div class="dock-slot">
+              <div class="dock-item" data-label="FreeShow">
+                <span class="dock-tip">FreeShow</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="13" rx="2.5"/>
+                  <path d="M8 21h8"/>
+                  <path d="M12 17v4"/>
+                  <path d="M10 8.5l5 2.5-5 2.5z" fill="#818cf8" stroke="none"/>
+                </svg>
+              </div>
+              <span class="dock-mobile-lbl">FreeShow</span>
+            </div>
+
+            <div class="dock-slot">
+              <div class="dock-item" data-label="OBS">
+                <span class="dock-tip">OBS</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"/>
+                  <circle cx="12" cy="12" r="2.5"/>
+                  <path d="M12 3a6 6 0 0 1 5.2 9"/>
+                  <path d="M19.8 16.5a6 6 0 0 1-9.8 1.5"/>
+                  <path d="M4.2 16.5A6 6 0 0 1 8.8 5.2"/>
+                </svg>
+              </div>
+              <span class="dock-mobile-lbl">OBS</span>
+            </div>
+
+            <div class="dock-slot">
+              <div class="dock-item" data-label="Church TV">
+                <span class="dock-tip">Church TV</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2.5" y="4.5" width="19" height="12.5" rx="2.2"/>
+                  <line x1="8" y1="20" x2="16" y2="20"/>
+                  <line x1="12" y1="17" x2="12" y2="20"/>
+                </svg>
+              </div>
+              <span class="dock-mobile-lbl">Church TV</span>
+            </div>
+          </div>
+        </div>
+        <div class="dock-meta">Works with Windows 10 &amp; 11 · Keeps your existing FreeShow lower-third theme</div>
       </div>
     </section>
 
@@ -571,6 +750,92 @@
   </footer>
 
   <script>
+    // macOS Dock magnification (disabled automatically on phones / touch-narrow screens)
+    (function initDock() {
+      const dock = document.getElementById("cvDock");
+      if (!dock) return;
+      const items = [...dock.querySelectorAll(".dock-item")];
+      const current = items.map(el => el.classList.contains("dock-center") ? 1.12 : 1);
+      const target = [...current];
+      let mouseX = null;
+      let rafId = null;
+
+      function isMobile() {
+        return window.matchMedia("(max-width: 720px)").matches;
+      }
+
+      function computeTargets() {
+        if (mouseX === null || isMobile()) {
+          items.forEach((el, i) => {
+            target[i] = el.classList.contains("dock-center") ? 1.12 : 1;
+            el.classList.remove("is-hot");
+          });
+          return;
+        }
+        let closest = -1;
+        let closestDist = Infinity;
+        items.forEach((el, i) => {
+          const rect = el.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const dist = Math.abs(mouseX - cx);
+          if (dist < closestDist) { closestDist = dist; closest = i; }
+          const range = 190;
+          const t = Math.max(0, 1 - dist / range);
+          const curve = t * t * (3 - 2 * t); // smoothstep falloff
+          const base = el.classList.contains("dock-center") ? 1.12 : 1;
+          const maxBoost = el.classList.contains("dock-center") ? 0.36 : 0.42;
+          target[i] = base + curve * maxBoost;
+        });
+        items.forEach((el, i) => el.classList.toggle("is-hot", i === closest && closestDist < 95));
+      }
+
+      function step() {
+        let moving = false;
+        items.forEach((el, i) => {
+          const diff = target[i] - current[i];
+          if (Math.abs(diff) > 0.002) {
+            current[i] += diff * 0.22;
+            moving = true;
+          } else {
+            current[i] = target[i];
+          }
+          if (isMobile()) {
+            el.style.transform = "";
+            el.style.marginLeft = "";
+            el.style.marginRight = "";
+            el.style.zIndex = "";
+          } else {
+            const lift = (current[i] - 1) * 34;
+            const spread = Math.max(0, (current[i] - 1) * 18);
+            el.style.transform = `translateY(${-lift.toFixed(2)}px) scale(${current[i].toFixed(3)})`;
+            el.style.marginLeft = `${spread.toFixed(1)}px`;
+            el.style.marginRight = `${spread.toFixed(1)}px`;
+            el.style.zIndex = String(Math.round(current[i] * 100));
+          }
+        });
+        rafId = moving ? requestAnimationFrame(step) : null;
+      }
+
+      function kick() {
+        computeTargets();
+        if (!rafId) rafId = requestAnimationFrame(step);
+      }
+
+      dock.addEventListener("mousemove", e => {
+        mouseX = e.clientX;
+        kick();
+      });
+      dock.addEventListener("mouseleave", () => {
+        mouseX = null;
+        kick();
+      });
+      window.addEventListener("resize", () => {
+        if (isMobile()) mouseX = null;
+        kick();
+      });
+      kick();
+    })();
+
     // Scroll reveal
     const io = new IntersectionObserver(entries => {
       entries.forEach(e => { if (e.isIntersecting) e.target.classList.add("in"); });
