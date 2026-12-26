@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ashnok9-sudo.github.io/ChurchVerse-site/sitemap.xml
